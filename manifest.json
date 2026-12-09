@@ -1,0 +1,10 @@
+{
+  "name": "ULTRON Personal Assistant",
+  "short_name": "ULTRON",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#050000",
+  "theme_color": "#090000",
+  "description": "A personal assistant interface for Android"
+}

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#090000">
+<meta name="description" content="ULTRON personal assistant">
+<link rel="manifest" href="manifest.json">
+<title>ULTRON</title>
+<style>
+:root{--red:#ff2525;--panel:rgba(25,0,0,.91);--muted:#b98d8d}
+*{box-sizing:border-box}body{margin:0;padding:14px 12px 36px;background:#050000;color:#fff;font-family:system-ui,Arial,sans-serif;overflow-x:hidden}
+#bg{position:fixed;inset:0;z-index:-2;background:radial-gradient(circle at 50% 12%,#510000,#160000 38%,#030000 78%)}
+#scan{position:fixed;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,0,0,.035) 3px 4px)}
+header{text-align:center;padding-top:12px}h1{margin:0;color:#ff3030;letter-spacing:.32em;font-size:clamp(27px,8vw,38px);text-shadow:0 0 20px #f00,0 0 42px #900}
+#clock{font-size:12px;color:#e9aaaa;margin-top:7px}#status{font-size:11px;color:#7dff8a;margin:5px 0 0}
+#orbWrap{width:260px;height:250px;max-width:100%;margin:8px auto 0;position:relative;display:grid;place-items:center}
+.ring{position:absolute;border:1px solid #f33;border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%)}
+#r1{width:238px;height:238px;border-style:dashed;animation:spin 18s linear infinite}
+#r2{width:192px;height:192px;opacity:.7;animation:spin 12s linear infinite reverse}
+#orb{width:148px;height:148px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,#fff 0,#ff7777 18%,#f00 53%,#450000 100%);box-shadow:0 0 45px #f00,0 0 90px #900;cursor:pointer;z-index:1}
+#orb.talking{animation:pulse .3s infinite}#eyes{font-size:36px}#mouth{font-size:11px;color:#fff}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}@keyframes pulse{50%{scale:1.12}}
+#log{max-width:560px;margin:0 auto 12px;background:rgba(22,0,0,.9);border:1px solid #a22;border-radius:14px;padding:12px;min-height:80px;max-height:150px;overflow:auto;font-size:13px;line-height:1.6}
+.card{max-width:560px;margin:12px auto;background:var(--panel);border:1px solid #a22;border-radius:17px;padding:14px;box-shadow:0 0 18px #f001}
+h2{font-size:15px;color:#ff7777;margin:0 0 10px}
+input,textarea{width:100%;margin:5px 0;padding:12px;border:1px solid #922;border-radius:11px;background:#100707;color:white;font:inherit;font-size:14px;outline:none}
+textarea{min-height:74px;resize:vertical}
+button{border:0;border-radius:30px;padding:11px 14px;margin:4px 2px;background:#b90000;color:white;font-weight:700;font-size:12px;cursor:pointer}
+button.secondary{background:#321010;border:1px solid #a33;color:#ffbaba}
+button.green{background:#147a38}button.blue{background:#174d9b}button.orange{background:#b66a00;color:#fff}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}.row>*{flex:0 1 auto}
+.small,.tip{font-size:11px;color:#b99;line-height:1.5;margin-top:7px}
+.result{font-size:13px;line-height:1.6;color:#ffdada;margin-top:8px;overflow-wrap:anywhere}
+video,img.preview{width:100%;border:1px solid #a22;border-radius:12px;margin-top:8px}
+#reportBox,#noteBox{font-size:13px;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap}
+footer{text-align:center;color:#744;font-size:10px;margin:18px}
+</style>
+</head>
+<body>
+<div id="bg"></div><div id="scan"></div>
+<header><h1>ULTRON</h1><div id="clock">SYSTEM INITIALISING</div><div id="status">● READY — VOICE IS USER-ACTIVATED</div></header>
+<div id="orbWrap"><div id="r1" class="ring"></div><div id="r2" class="ring"></div><div id="orb" onclick="speak('I am listening when you are ready.')"><div id="eyes">😎</div><div id="mouth">TAP TO SPEAK</div></div></div>
+<div id="log">🤖 ULTRON: Systems ready. Type a command or tap the microphone button.</div>
+
+<section class="card">
+<h2>🎤 COMMAND CENTRE</h2>
+<div class="row"><input id="command" placeholder="Try: Ultron, tell me a joke" style="flex:1;min-width:190px"><button onclick="sendCommand()">SEND</button></div>
+<div class="row">
+<button onclick="listenOnce()">🎙️ SPEAK</button><button class="secondary" onclick="stopListening()">STOP MIC</button><button class="orange" onclick="speak('At your service.')">TEST VOICE</button>
+</div>
+<div class="row">
+<button class="secondary" onclick="runCommand('roast')">🔥 Roast</button><button class="secondary" onclick="runCommand('joke')">😂 Joke</button><button class="secondary" onclick="runCommand('time')">🕒 Time</button><button class="secondary" onclick="runCommand('date')">📅 Date</button><button class="secondary" onclick="runCommand('show notes')">📝 Notes</button><button class="secondary" onclick="runCommand('report')">📊 Report</button>
+</div>
+<div class="tip">Voice recognition depends on browser and language support. It is tap-to-listen, not an always-on background microphone.</div>
+</section>
+
+<section class="card">
+<h2>📱 OPEN APPS & SHARE A MESSAGE</h2>
+<div class="row">
+<button onclick="openLink('https://www.youtube.com','YouTube')">▶ YouTube</button>
+<button class="green" onclick="openLink('https://wa.me/','WhatsApp')">WhatsApp</button>
+<button onclick="openLink('https://www.instagram.com','Instagram')">Instagram</button>
+<button class="green" onclick="openLink('https://open.spotify.com','Spotify')">Spotify</button>
+</div>
+<input id="recipient" placeholder="WhatsApp number with country code, e.g. 919876543210">
+<textarea id="message" placeholder="Write your message"></textarea>
+<button class="green" style="width:100%" onclick="sendWhatsApp()">OPEN WHATSAPP WITH MESSAGE</button>
+<button class="blue" style="width:100%" onclick="sendSMS()">OPEN SMS APP</button>
+<div class="tip">WhatsApp opens a message draft. You must review and press Send yourself. This page cannot silently send messages.</div>
+</section>
+
+<section class="card">
+<h2>🧠 MESSAGE TONE HELPER</h2>
+<textarea id="msgInput" placeholder="Paste a message here to get a possible tone and reply idea"></textarea>
+<button style="width:100%;background:#7134a8" onclick="analyzeMessage()">ANALYSE MESSAGE</button>
+<div id="msgResult" class="result"></div>
+<div class="tip">A short text cannot reliably reveal someone's feelings. Treat this as a guess, not a fact.</div>
+</section>
+
+<section class="card">
+<h2>📷 CAMERA & SCREEN SHARE</h2>
+<button class="orange" onclick="startCamera()">START CAMERA</button><button class="secondary" onclick="stopCamera()">STOP CAMERA</button>
+<video id="camera" autoplay muted playsinline hidden></video>
+<hr style="border-color:#522">
+<button class="blue" onclick="startScreenShare()">SHARE SCREEN</button><button class="secondary" onclick="stopScreenShare()">STOP SHARE</button>
+<video id="screen" autoplay muted playsinline hidden></video>
+<div id="mediaResult" class="result">Camera and screen access require browser permission and a supported secure page.</div>
+<input type="file" accept="image/*" id="imageFile">
+<img id="preview" class="preview" hidden alt="Selected image preview">
+</section>
+
+<section class="card">
+<h2>🔔 REMINDER</h2>
+<input id="reminderText" placeholder="What should I remind you about?">
+<input id="reminderTime" type="datetime-local">
+<button class="orange" style="width:100%" onclick="setReminder()">SET REMINDER</button>
+<div id="reminderResult" class="result"></div>
+<div class="tip">The page must remain open for this simple web reminder to fire. For dependable alarms, use your phone's Clock app.</div>
+</section>
+
+<section class="card">
+<h2>📝 NOTES</h2>
+<input id="noteInput" placeholder="Write a note">
+<button class="orange" style="width:100%" onclick="saveNote()">SAVE NOTE</button>
+<div id="noteBox" class="result"></div>
+<button class="secondary" onclick="clearNotes()">CLEAR NOTES</button>
+</section>
+
+<section class="card">
+<h2>📊 ACTIVITY REPORT</h2>
+<div id="reportBox">No activity yet.</div>
+<button class="secondary" style="width:100%" onclick="showReport()">REFRESH REPORT</button>
+<button class="secondary" style="width:100%" onclick="clearReport()">CLEAR REPORT</button>
+</section>
+
+<section class="card">
+<h2>🔐 APP PERMISSIONS</h2>
+<div class="small">ULTRON asks for access only when you tap a feature that needs it. Camera and microphone indicators are controlled by Android and your browser.</div>
+<button class="secondary" onclick="requestNotifications()">ENABLE NOTIFICATIONS</button>
+<div id="permissionResult" class="result"></div>
+</section>
+<footer>ULTRON • Runs on this device • Your notes stay in this browser</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+let recognition=null,cameraStream=null,screenStream=null,reminderTimer=null;
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function add(who,msg){$('log').innerHTML+=`<div>${who==='you'?'🧑 YOU':'🤖 ULTRON'}: ${escapeHTML(msg)}</div>`;$('log').scrollTop=$('log').scrollHeight;logActivity(msg);}
+function logActivity(msg){let a=JSON.parse(localStorage.getItem('ultron_activity')||'[]');a.push({time:new Date().toLocaleString('en-IN'),msg:String(msg).slice(0,180)});localStorage.setItem('ultron_activity',JSON.stringify(a.slice(-150)));showReport();}
+function speak(msg){if(!('speechSynthesis'in window))return; speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(msg);u.rate=.94;u.pitch=.75;u.lang='en-IN';$('orb').classList.add('talking');u.onend=()=> $('orb').classList.remove('talking');speechSynthesis.speak(u);}
+function reply(msg){add('bot',msg);speak(msg);}
+function tick(){$('clock').textContent=new Date().toLocaleString('en-IN');}
+setInterval(tick,1000);tick();
+function sendCommand(){let v=$('command').value.trim();if(!v)return;$('command').value='';runCommand(v);}
+$('command').addEventListener('keydown',e=>{if(e.key==='Enter')sendCommand();});
+function runCommand(raw){let q=raw.toLowerCase();add('you',raw);
+if(q.includes('joke'))return reply('Why did the computer go to the doctor? It caught a virus!');
+if(q.includes('roast'))return reply('You have so many tabs open in your brain, even Chrome is concerned.');
+if(q.includes('time'))return reply('The time is '+new Date().toLocaleTimeString());
+if(q.includes('date'))return reply('Today is '+new Date().toDateString());
+if(q.includes('show notes')||q.includes('note dikhao')){showNotes();return reply($('noteBox').textContent||'No notes yet.');}
+if(q.includes('report')){showReport();return reply('Your activity report is updated.');}
+if(q.includes('youtube'))return openLink('https://www.youtube.com','YouTube');
+if(q.includes('whatsapp'))return openLink('https://wa.me/','WhatsApp');
+if(q.includes('instagram')||q.includes('insta'))return openLink('https://www.instagram.com','Instagram');
+if(q.includes('spotify'))return openLink('https://open.spotify.com','Spotify');
+if(q.includes('hello')||q.includes('hi'))return reply('Hello! ULTRON is online. What can I help with?');
+reply('I can help with time, date, jokes, notes, reports and opening supported apps. Try one of those commands.');}
+function listenOnce(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){$('status').textContent='VOICE RECOGNITION NOT SUPPORTED IN THIS BROWSER';return;}
+try{recognition=new SR();recognition.lang='en-IN';recognition.interimResults=false;recognition.maxAlternatives=1;recognition.onstart=()=>{$('status').textContent='● MICROPHONE ACTIVE — TAP STOP OR WAIT';};recognition.onresult=e=>{$('command').value=e.results[0][0].transcript;sendCommand();};recognition.onerror=e=>{$('status').textContent='VOICE ERROR: '+e.error;};recognition.onend=()=>{$('status').textContent='● READY — VOICE IS USER-ACTIVATED';};recognition.start();}catch(e){$('status').textContent='Could not start microphone: '+e.message;}}
+function stopListening(){if(recognition)recognition.stop();if('speechSynthesis'in window)speechSynthesis.cancel();$('orb').classList.remove('talking');}
+function openLink(url,label){add('bot','Opening '+label+'.');window.open(url,'_blank','noopener');}
+function sendWhatsApp(){let to=$('recipient').value.replace(/\D/g,'');let msg=$('message').value.trim();if(!to||!msg){alert('Enter a phone number and message first.');return;}if(to.length===10)to='91'+to; if(to.length<10){alert('Check the phone number.');return;}let url='https://wa.me/'+to+'?text='+encodeURIComponent(msg);add('bot','Opening WhatsApp with a message draft. Review it before sending.');window.open(url,'_blank','noopener');}
+function sendSMS(){let to=$('recipient').value.trim();let msg=$('message').value.trim();if(!to||!msg){alert('Enter a number and message first.');return;}location.href='sms:'+encodeURIComponent(to)+'?body='+encodeURIComponent(msg);}
+function analyzeMessage(){let m=$('msgInput').value.trim();if(!m){$('msgResult').textContent='Paste a message first.';return;}let q=m.toLowerCase(),tone='Neutral / unclear',idea='Reply naturally and ask if anything needs clarifying.';
+if(/^(ok|k|hmm|haan|thik hai)$/i.test(q)){tone='Brief reply';idea='You could say: “Okay, talk when you are free.”';}
+else if(/busy|later|baad me|kaam/.test(q)){tone='Possibly busy';idea='You could say: “No problem, message me when you have time.”';}
+else if(/sorry|maaf/.test(q)){tone='Apologetic';idea='You could say: “Thanks for saying that. It is okay.”';}
+else if(/😂|haha|lol|mast/.test(q)){tone='Possibly playful';idea='Continue the conversation in the same relaxed tone.';}
+else if(/\?$/.test(q)){tone='Asking a question';idea='Answer the question clearly.';}
+$('msgResult').innerHTML='<b>Message:</b> '+escapeHTML(m)+'<br><b>Possible tone:</b> '+tone+'<br><b>Reply idea:</b> '+idea;logActivity('Analysed a pasted message');}
+async function startCamera(){try{cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});$('camera').srcObject=cameraStream;$('camera').hidden=false;$('mediaResult').textContent='Camera is active. Tap Stop Camera when finished.';}catch(e){$('mediaResult').textContent='Camera unavailable or permission denied: '+e.message;}}
+function stopCamera(){if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;$('camera').srcObject=null;$('camera').hidden=true;}
+async function startScreenShare(){try{if(!navigator.mediaDevices?.getDisplayMedia)throw new Error('Screen sharing is not supported here.');screenStream=await navigator.mediaDevices.getDisplayMedia({video:true});$('screen').srcObject=screenStream;$('screen').hidden=false;$('mediaResult').textContent='Screen sharing active. Android/browser may stop it at any time.';screenStream.getVideoTracks()[0].addEventListener('ended',stopScreenShare);}catch(e){$('mediaResult').textContent='Screen sharing cancelled or unavailable: '+e.message;}}
+function stopScreenShare(){if(screenStream)screenStream.getTracks().forEach(t=>t.stop());screenStream=null;$('screen').srcObject=null;$('screen').hidden=true;}
+$('imageFile').addEventListener('change',e=>{let f=e.target.files[0];if(!f)return;$('preview').src=URL.createObjectURL(f);$('preview').hidden=false;});
+function setReminder(){let t=$('reminderText').value.trim(),v=$('reminderTime').value;if(!t||!v){alert('Enter reminder and date/time.');return;}let delay=new Date(v).getTime()-Date.now();if(delay<=0){alert('Choose a future time.');return;}if(reminderTimer)clearTimeout(reminderTimer);$('reminderResult').textContent='Reminder set while this page stays open.';reminderTimer=setTimeout(()=>{speak('Reminder: '+t);$('reminderResult').textContent='REMINDER: '+t;if(Notification.permission==='granted')new Notification('ULTRON reminder',{body:t});alert('ULTRON reminder: '+t);},delay);logActivity('Reminder set: '+t);}
+function getNotes(){return JSON.parse(localStorage.getItem('ultron_notes')||'[]');}
+function saveNote(){let n=$('noteInput').value.trim();if(!n)return;let a=getNotes();a.push({text:n,time:new Date().toLocaleString('en-IN')});localStorage.setItem('ultron_notes',JSON.stringify(a));$('noteInput').value='';showNotes();reply('Note saved.');}
+function showNotes(){$('noteBox').innerHTML=getNotes().map((n,i)=>`${i+1}. ${escapeHTML(n.text)} <span class="small">(${escapeHTML(n.time)})</span>`).join('<br>')||'No notes yet.';}
+function clearNotes(){if(confirm('Clear all saved notes?')){localStorage.removeItem('ultron_notes');showNotes();}}
+function showReport(){let a=JSON.parse(localStorage.getItem('ultron_activity')||'[]');$('reportBox').innerHTML=a.slice(-20).reverse().map(x=>`<div>${escapeHTML(x.time)} — ${escapeHTML(x.msg)}</div>`).join('')||'No activity yet.';}
+function clearReport(){if(confirm('Clear activity report?')){localStorage.removeItem('ultron_activity');showReport();}}
+async function requestNotifications(){if(!('Notification'in window)){$('permissionResult').textContent='Notifications are not supported in this browser.';return;}let p=await Notification.requestPermission();$('permissionResult').textContent='Notification permission: '+p;}
+showNotes();showReport();
+if('serviceWorker'in navigator && location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+</script>
+</body></html>
